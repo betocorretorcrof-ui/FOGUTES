@@ -506,10 +506,16 @@ details.quick summary{cursor:pointer;color:var(--muted);font-weight:600;font-siz
 .price .fx,.kp .fx{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-top:2px;letter-spacing:0;text-transform:none}
 #extok .xupd .xc{flex-basis:100%;font-size:13px;color:var(--muted)}
 #extok .xupd{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px;padding:8px 12px;border-radius:10px;background:var(--gold-soft);border:1px solid var(--gold-hi);margin:6px 0}
+
+.ghpub{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px;font-size:14px}
+.ghpub summary{cursor:pointer;color:var(--muted)}.ghpub p{margin:8px 0;color:var(--muted);font-size:13px}
+.ghpub .ghrow{display:flex;gap:8px;flex-wrap:wrap}.ghpub input{flex:1 1 220px;min-width:0;height:42px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--surface);color:var(--fg);font:inherit}
+.ghpub .cta{width:auto}
+#extok .xupd .xsave{flex-basis:100%;margin-top:6px;font:inherit;font-weight:700;font-size:14px;padding:10px 14px;border-radius:10px;border:0;background:var(--blue);color:var(--on-blue,#fff);cursor:pointer}
 </style>
 <style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}</style>
 </head>
-<body class="ro">
+<body>
 
 
 <header class="top" id="top">
@@ -589,15 +595,16 @@ details.quick summary{cursor:pointer;color:var(--muted);font-weight:600;font-siz
     <div class="xh-bar">
       <label class="field xs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input id="vQ" type="search" placeholder="Buscar empreendimento" autocomplete="off"></label>
       <select id="vSortH" class="vsel" aria-label="Ordenar tabelas"><option value="nome">Nome (A–Z)</option><option value="min">Menor valor</option></select>
-      <button type="button" class="cta adm" id="vUpOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 15V3M7 8l5-5 5 5"></path><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"></path></svg>Atualizar tabelas</button>
+      <button type="button" class="cta adm" id="vUpOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 15V3M7 8l5-5 5 5"></path><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"></path></svg>Importar e salvar tabela</button>
     </div>
     <div class="up adm" id="vUp" hidden="">
-      <div class="up-h"><b>Atualizar tabelas</b><button type="button" class="link" id="vUpClose">Fechar</button></div>
-      <p class="up-p">Escolha o Excel novo de cada empreendimento (Relatório de Estoque da MRV ou tabela da Direcional). Eu reconheço o empreendimento; confira e salve. A tabela nova substitui a anterior na aba Tabelas, no EXTOK, na ficha e no Simulador. Tabela em PDF: mande para o Claude atualizar.</p>
+      <div class="up-h"><b>Importar e salvar tabela</b><button type="button" class="link" id="vUpClose">Fechar</button></div>
+      <p class="up-p">Escolha o Relatório de Estoque da MRV (Excel) de cada empreendimento. O app reconhece o empreendimento; confira e toque em <b>Salvar</b>. A tabela nova substitui a anterior na aba Tabelas, no Estoque, na ficha e no Simulador, <b>para toda a equipe</b>, com a data de hoje.</p>
       <label class="drop" id="vUpDrop"><input type="file" id="vUpFile" accept=".xlsx,.xls,.xlsm,.csv" multiple=""><b>Toque aqui ou arraste os Excel</b><span>Pode escolher vários de uma vez</span></label>
       <ul class="upl" id="vUpList"></ul>
-      <div class="up-f" id="vUpFoot" hidden=""><button type="button" class="cta" id="vUpSave">Salvar tabelas</button><button type="button" class="link" id="vUpClear">Limpar</button></div>
+      <div class="up-f" id="vUpFoot" hidden=""><button type="button" class="cta" id="vUpSave">&#128190; Salvar para todos</button><button type="button" class="link" id="vUpClear">Limpar</button></div>
       <div class="tmsg" id="vUpMsg" hidden=""></div>
+      <details class="ghpub" id="vGh"><summary>&#128273; Publicação para a equipe: <b id="vGhSt"></b></summary><p>Para a tabela importada aparecer para todos, este aparelho precisa da chave do GitHub (feita uma vez só). Sem ela, a tabela fica salva só neste aparelho.</p><div class="ghrow"><input type="password" id="vGhTok" placeholder="Cole aqui a chave do GitHub (github_pat_…)" autocomplete="off"><button type="button" class="cta" id="vGhSave">Salvar chave</button></div><button type="button" class="link" id="vGhDel">Remover chave deste aparelho</button><div class="tmsg" id="vGhMsg" hidden></div></details>
     </div>
     <p class="tmode" id="vMode"></p>
     <div class="tgrid" id="vGrid"></div>
@@ -847,28 +854,62 @@ window.FogDL={save:function(o){return new Promise(function(res,rej){try{
 <script>
 /* ===================== Tabelas de vendas (compartilhadas via banco do app; neste aparelho como reserva) ===================== */
 window.FogV=(function(){
-  var file=null,over={},subs=[],state="loading",db=null,dbOk=false;
+  /* tabelas de vendas: as do app + as importadas (vendas.json no GitHub, para todos) + cópia neste aparelho */
+  var base=window.__VENDAS||{tabelas:{}},pub={},loc={},subs=[],state="ok",pubOk=false;
   var K=["u","tr","an","ar","tp","vg","av","vt","ds","vf","ex","q","va"];
+  var GH={owner:"betocorretorcrof-ui",repo:"FOGUTES",path:"vendas.json",branch:"main"},LK="foguetes_vendas_local",TK="foguetes_gh_token";
   function emit(){subs.forEach(function(f){try{f()}catch(e){console.error(e)}})}
-  (window.__VENDAS?Promise.resolve(window.__VENDAS):fetch("tabelas/vendas.json").then(function(r){if(!r.ok)throw 0;return r.json()})).then(function(j){file=j;state="ok";emit()}).catch(function(){state=Object.keys(over).length?"ok":"erro";emit()});
-  function startDb(){var p=null;
-    Promise.resolve(p).catch(function(){return null}).then(function(d){if(!d){document.body.classList.add("ro");return}db=d;dbOk=true;
-      db.collection("vendas").onSnapshot(function(s){over={};s.docs.forEach(function(x){over[x.id]=x.data()});if(state==="erro"&&Object.keys(over).length)state="ok";emit()},function(){})})}
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",startDb);else startDb();
-  function merged(){var o={};if(file)Object.keys(file.tabelas).forEach(function(k){o[k]=file.tabelas[k]});Object.keys(over).forEach(function(k){o[k]=over[k]});return o}
+  function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);return true}catch(e){return null}}
+  try{loc=JSON.parse(ls(LK)||"{}")||{}}catch(e){loc={}}
+  function wl(){return ls(LK,JSON.stringify(loc))}
+  function st(t){return t?String(t.em||t.data||""):""}
+  function newer(a,b){return!b||st(a)>st(b)}
+  function load(){if(location.protocol==="file:")return Promise.resolve();
+    return fetch(GH.path+"?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){
+      pubOk=true;pub=(j&&j.tabelas)||{};var ch=false;
+      Object.keys(loc).forEach(function(k){if(pub[k]&&!newer(loc[k],pub[k])){delete loc[k];ch=true}});if(ch)wl();emit()}).catch(function(){})}
+  load();
+  function merged(){var o={};Object.keys(base.tabelas).forEach(function(k){o[k]=base.tabelas[k]});
+    Object.keys(pub).forEach(function(k){if(newer(pub[k],o[k]))o[k]=pub[k]});
+    Object.keys(loc).forEach(function(k){if(newer(loc[k],o[k]))o[k]=loc[k]});return o}
+  /* GitHub (só no aparelho de quem tem o token) */
+  function tok(){return ls(TK)||""}
+  function api(path,opt){opt=opt||{};opt.headers=Object.assign({"Accept":"application/vnd.github+json","Authorization":"Bearer "+tok()},opt.headers||{});
+    return fetch("https://api.github.com/repos/"+GH.owner+"/"+GH.repo+path,opt)}
+  function b64e(s){return btoa(unescape(encodeURIComponent(s)))}
+  function b64d(s){return decodeURIComponent(escape(atob(String(s).replace(/\n/g,""))))}
+  function edit(fn,msg,tries){tries=tries||0;
+    return api("/contents/"+GH.path+"?ref="+GH.branch+"&t="+Date.now(),{cache:"no-store"}).then(function(r){
+      if(r.status===404)return{sha:null,j:{tabelas:{}}};if(!r.ok)throw{code:"gh_"+r.status};
+      return r.json().then(function(x){return{sha:x.sha,j:JSON.parse(b64d(x.content)||"{}")}})}).then(function(c){
+      c.j.tabelas=c.j.tabelas||{};fn(c.j);c.j.atualizado=new Date().toISOString().slice(0,10);
+      var body={message:msg,content:b64e(JSON.stringify(c.j)),branch:GH.branch};if(c.sha)body.sha=c.sha;
+      return api("/contents/"+GH.path,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){
+        if(r.status===409&&tries<2)return edit(fn,msg,tries+1);if(!r.ok)throw{code:"gh_"+r.status};pub=c.j.tabelas;return true})})}
   return{
-    K:K,state:function(){return state},on:function(f){subs.push(f)},canSave:function(){return dbOk},
+    K:K,state:function(){return state},on:function(f){subs.push(f)},canSave:function(){return true},
     all:function(){var m=merged();return Object.keys(m).map(function(k){return m[k]})},
     get:function(id){return merged()[id]||null},
-    isOver:function(id){return!!over[id]},
+    isOver:function(id){var m=merged()[id];return!!m&&m!==base.tabelas[id]},
     rows:function(d){var ks=d.cols||K;return(d.rows||[]).map(function(r){var o={};ks.forEach(function(k,i){o[k]=r[i]});return o})},
-    save:function(id,doc){if(!db)return Promise.reject({code:"no_db"});if(JSON.stringify(doc).length>250000)return Promise.reject({code:"too_big"});return db.collection("vendas").doc(id).set(doc)},
-    reset:function(id){if(!db)return Promise.reject({code:"no_db"});return db.collection("vendas").doc(id).delete()}
+    hasToken:function(){return!!tok()},
+    setToken:function(t){t=String(t||"").trim();if(!t){ls(TK,null);return Promise.resolve(false)}
+      var old=tok();ls(TK,t);return api("").then(function(r){return r.ok?r.json():null}).then(function(j){
+        if(j&&j.permissions&&j.permissions.push)return true;ls(TK,old||null);throw{code:j?"sem_permissao":"token_invalido"}},function(e){ls(TK,old||null);throw e&&e.code?e:{code:"sem_conexao"}})},
+    save:function(id,doc){var now=new Date();doc.em=doc.em||now.toISOString();doc.data=doc.data||now.toISOString().slice(0,10);
+      loc[id]=doc;var okLocal=wl();emit();
+      if(!tok())return Promise.resolve({pub:false,local:!!okLocal});
+      return edit(function(j){j.tabelas[id]=doc},"Tabela atualizada pelo app: "+id).then(function(){emit();return{pub:true}},function(e){return{pub:false,local:!!okLocal,err:e&&e.code}})},
+    reset:function(id){delete loc[id];wl();
+      if(!tok()||!pub[id]){emit();return Promise.resolve()}
+      return edit(function(j){delete j.tabelas[id]},"Tabela removida pelo app: "+id).then(function(){delete pub[id];emit()})},
+    reload:load
   };
 })();
+
 /* quem pode atualizar: só quem edita o app */
 (function(){function go(){var p=null;
- Promise.resolve(p).catch(function(){return null}).then(function(u){if(!u||typeof u.canEdit!=="function"){document.body.classList.add("ro");return}
+ Promise.resolve(p).catch(function(){return null}).then(function(u){if(!u||typeof u.canEdit!=="function"){document.body.classList.remove("ro");return}
  Promise.resolve(u.canEdit()).catch(function(){return false}).then(function(ok){document.body.classList.toggle("ro",!ok)})})}
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",go);else go()})();
 window.FogT=(function(){
@@ -1071,7 +1112,8 @@ function tvRender(){
    <div class="f"><button type="button" class="pri" data-go="open">Ver tabela completa</button></div>`;
   box.onclick=e=>{const sb=e.target.closest('[data-sim]');if(sb){const x=rs[+sb.dataset.sim],id=curId;dlg.close();show('simulador',true);window.simFrom&&window.simFrom({emp:id,u:x.u,tr:x.tr,v:x.vt!=null?x.vt:x.vf,b:x.ds||0});return}const b=e.target.closest('[data-go]');if(!b)return;const id=curId;dlg.close();show('tabelas',true);window.vendasOpen&&window.vendasOpen(id)};
 }
-if(window.FogV)window.FogV.on(()=>{render();tvRender()});
+function syncD(){D.forEach(d=>{const t=window.FogV.get(d.id);if(!t||!t.em)return;const rs=window.FogV.rows(t);const vf=rs.map(x=>x.vf).filter(x=>x>0),vt=rs.map(x=>x.vt||x.vf).filter(x=>x>0);if(vf.length)d.valor=Math.min(...vf);if(vt.length){d.aval=Math.min(...vt);d.faixa=d.aval<=264000?'Faixa 1 ou 2':d.aval<=400000?'Faixa 3':d.aval<=600000?'Faixa 4':'SBPE'}})}
+if(window.FogV){syncD();window.FogV.on(()=>{syncD();render();tvRender()})}
 T.on(()=>{render();tvRender()});
 let popClose=false,skipRoute=false;
 dlg.addEventListener('close',()=>{if(popClose)return;if(history.state&&history.state.ficha){skipRoute=true;history.back()}else if(D.some(r=>'#'+r.id===location.hash))history.replaceState(null,'',location.pathname+location.search)});
@@ -1209,7 +1251,7 @@ function parseX(buf,fname){
   if(!data.length)throw new Error("A planilha está vazia.");
   var map={};Object.keys(data[0]).forEach(function(k){map[norm(k).trim()]=k});var g=function(d,k){return map[k]!=null?d[map[k]]:""};
   var hoje=new Date(),MES=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
-  var base={fonte:"app",files:[],em:hoje.toISOString(),mes:"Atualizada em "+hoje.toLocaleDateString("pt-BR"),vigencia:"",entrega:"",obs:"",cols:V.K};
+  var base={fonte:"app",files:[],em:hoje.toISOString(),data:hoje.toISOString().slice(0,10),mes:"",vigencia:"",entrega:"",obs:"",cols:V.K};
   if(map["valor do imovel"]&&(map["bom pagador total"]||map["bom pagador"])){
     var out=[],nome="",ver="";
     data.forEach(function(d){var name=String(g(d,"unidade")||"");var vt=numv(g(d,"valor do imovel"));if(!name||!vt)return;
@@ -1244,19 +1286,23 @@ var ud=$("vUpDrop");["dragenter","dragover"].forEach(function(ev){ud.addEventLis
 ud.addEventListener("drop",function(e){if(e.dataTransfer.files.length)addF(e.dataTransfer.files)});
 $("vUpList").addEventListener("change",function(e){var s=e.target.closest("select[data-i]");if(s){pend[+s.dataset.i].emp=s.value;upList()}});
 $("vUpList").addEventListener("click",function(e){var b=e.target.closest("[data-rm]");if(b){pend.splice(+b.dataset.rm,1);upList()}});
-function openUp(id){preId=id||"";$("vUp").hidden=false;$("vUpOpen").hidden=true;tm(id?"Escolha o Excel novo do <b>"+esc(nome(id))+"</b>.":"");if(!V.canSave())tm("Atualizar tabelas só funciona com o app aberto no Claude, logado.","err");$("vUp").scrollIntoView({behavior:"smooth",block:"start"})}
+function openUp(id){preId=id||"";$("vUp").hidden=false;$("vUpOpen").hidden=true;tm(id?"Escolha o Excel novo do <b>"+esc(nome(id))+"</b>.":"");ghSt();$("vUp").scrollIntoView({behavior:"smooth",block:"start"})}
 function closeUp(){$("vUp").hidden=true;$("vUpOpen").hidden=false;pend=[];preId="";upList();tm("")}
 $("vUpOpen").addEventListener("click",function(){openUp("")});$("vUpClose").addEventListener("click",closeUp);$("vUpClear").addEventListener("click",function(){pend=[];upList();tm("")});
 $("vUpSave").addEventListener("click",function(){var ok=pend.filter(function(p){return p.doc});
   if(ok.some(function(p){return!p.emp})){tm("Escolha o empreendimento de cada arquivo antes de salvar.","err");return}
   var ids=ok.map(function(p){return p.emp});if(new Set(ids).size<ids.length){tm("Há dois arquivos para o mesmo empreendimento. Tire um deles.","err");return}
-  var b=this;b.disabled=true;tm("Salvando…");var done=[],fail=[];
+  var b=this;b.disabled=true;tm("Salvando…");var done=[],fail=[],loc1=[];
   ok.reduce(function(pr,p){return pr.then(function(){var d=Object.assign({},p.doc,{emp:p.emp,arquivo:p.name});delete d.guess;delete d.label;
-    return V.save(p.emp,d).then(function(){done.push(p)},function(e){fail.push([p,e&&e.code])})})},Promise.resolve()).then(function(){
+    return V.save(p.emp,d).then(function(r){done.push(p);if(!(r&&r.pub))loc1.push([p,r&&r.err])},function(e){fail.push([p,e&&e.code])})})},Promise.resolve()).then(function(){
     b.disabled=false;pend=fail.map(function(x){return x[0]});upList();
-    var h=done.length?"Atualizadas: "+done.map(function(p){return"<b>"+esc(nome(p.emp))+"</b>"}).join(", ")+".":"";
+    var h=done.length?(loc1.length?"Salvas <b>só neste aparelho</b>: "+loc1.map(function(x){return"<b>"+esc(nome(x[0].emp))+"</b>"}).join(", ")+". "+(loc1.some(function(x){return x[1]})?"Não consegui publicar no GitHub ("+esc(loc1[0][1]||"")+"). Confira a internet e a chave em “Publicação para a equipe”.":"Para toda a equipe ver, salve a chave em “Publicação para a equipe” e importe de novo."):"&#9989; Salvas e publicadas para toda a equipe: "+done.map(function(p){return"<b>"+esc(nome(p.emp))+"</b>"}).join(", ")+". Em até 1 minuto aparecem para todos."):"";
     if(fail.length)h+=(h?"<br>":"")+"Não salvas: "+fail.map(function(x){return esc(nome(x[0].emp))+(x[1]==="too_big"?" (tabela grande demais)":x[1]==="no_db"?" (abra o app no Claude, logado)":" (sem permissão ou sem conexão)")}).join(", ")+".";
-    tm(h,fail.length?"err":"ok");if(done.length&&!fail.length)setTimeout(closeUp,1800)})});
+    tm(h,fail.length||loc1.length?"err":"ok");if(done.length&&!fail.length&&!loc1.length)setTimeout(closeUp,4000)})});
+function ghSt(m,c){$("vGhSt").textContent=V.hasToken()?"ativada ✓":"desativada";$("vGhSt").style.color=V.hasToken()?"var(--ok)":"var(--muted)";var g=$("vGhMsg");g.innerHTML=m||"";g.hidden=!m;g.className="tmsg"+(c?" "+c:"")}
+$("vGhSave").addEventListener("click",function(){var t=$("vGhTok").value;if(!t.trim()){ghSt("Cole a chave primeiro.","err");return}ghSt("Conferindo a chave…");V.setToken(t).then(function(){$("vGhTok").value="";ghSt("&#9989; Chave salva. As próximas tabelas importadas aqui vão para toda a equipe.","ok")},function(e){ghSt(e&&e.code==="sem_permissao"?"Essa chave não tem permissão de escrita no repositório FOGUTES.":e&&e.code==="sem_conexao"?"Sem conexão com o GitHub agora. Tente de novo.":"Chave inválida. Confira se copiou inteira.","err")})});
+$("vGhDel").addEventListener("click",function(){V.setToken("");ghSt("Chave removida deste aparelho.")});ghSt();
+window.vendasImport=function(f){var b=document.querySelector('.apps [data-v="tabelas"]');if(b)b.click();back();openUp("");addF([f])};
 $("vRep").addEventListener("click",function(){var id=cur.emp;back();openUp(id)});
 var rArm=false;$("vReset").addEventListener("click",function(){var b=this;if(!rArm){rArm=true;b.textContent="Confirmar";setTimeout(function(){rArm=false;b.textContent="Voltar à tabela anterior"},4000);return}
   rArm=false;var id=cur.emp;V.reset(id).then(function(){b.textContent="Voltar à tabela anterior"},function(){b.textContent="Não consegui"})});
@@ -1278,8 +1324,8 @@ function showMsg(t){var m=$("msg");m.textContent=t;m.hidden=!t}
 var updTxt="";function dBR(dt){return dt.toLocaleDateString("pt-BR")}
 function setUpd(h){var u=$("upd");u.innerHTML=h;u.hidden=!h}
 function achaData(wb,data,map){var ks=Object.keys(map).filter(function(k){return /data|atualiza|emissao|referencia/.test(k)});for(var i=0;i<ks.length;i++){var v=data[0][map[ks[i]]];var dt=v instanceof Date?v:(typeof v==="number"&&v>30000&&v<80000)?new Date(Math.round((v-25569)*864e5)):(/^\d{1,2}\/\d{1,2}\/\d{2,4}/.test(String(v))?String(v).slice(0,10):null);if(dt)return typeof dt==="string"?dt:dBR(dt)}var ws=wb.Sheets[wb.SheetNames[0]],rg=XLSX.utils.decode_range(ws["!ref"]||"A1");for(var R=rg.s.r;R<=Math.min(rg.e.r,6);R++)for(var C=rg.s.c;C<=Math.min(rg.e.c,15);C++){var c=ws[XLSX.utils.encode_cell({r:R,c:C})];if(c&&/\d{1,2}\/\d{1,2}\/\d{4}/.test(String(c.w||c.v))){var m=String(c.w||c.v).match(/\d{1,2}\/\d{1,2}\/\d{4}/);if(/data|atualiz|emiss|gerad|refer/i.test(String(c.w||c.v))||R<3)return m[0]}}return ""}
-function load(file){
-$("fname").textContent=file.name;showMsg("");
+var lastFile=null;function load(file){
+lastFile=file;$("fname").textContent=file.name;showMsg("");
 if(typeof XLSX==="undefined"){showMsg("O leitor de Excel não carregou. Verifique a conexão e tente de novo.");return}
 var r=new FileReader();
 r.onload=function(e){
@@ -1296,7 +1342,7 @@ rows=data.filter(function(d){return num(d[cV])>0}).map(function(d){
 var v=num(d[cV]),b=num(d[cB]);
 return{u:String(d[cU]||"Sem nome"),t:String(d[cT]||""),a:num(d[cA]),p:norm(d[cP])==="sim",s:String(d[cS]||""),q:cQ?num(d[cQ]):0,va:cW?num(d[cW]):0,v:v,b:b,l:v-b}});
 if(!rows.length)throw new Error("Nenhuma unidade com valor encontrada.");
-var dRel=achaData(wb,data,map),agora=new Date(),dArq=file.lastModified?dBR(new Date(file.lastModified)):"";updTxt=dRel?"Relatório de "+dRel:(dArq?"Arquivo de "+dArq:"");setUpd("&#128197; <b>"+(dRel?"Relatório de "+dRel:"Arquivo salvo em "+dArq)+"</b><span class=xc>Carregado agora: "+dBR(agora)+" às "+agora.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+"</span>");pickMark("");show();
+var dRel=achaData(wb,data,map),agora=new Date(),dArq=file.lastModified?dBR(new Date(file.lastModified)):"";updTxt=dRel?"Relatório de "+dRel:(dArq?"Arquivo de "+dArq:"");setUpd("&#128197; <b>"+(dRel?"Relatório de "+dRel:"Arquivo salvo em "+dArq)+"</b><span class=xc>Carregado agora: "+dBR(agora)+" às "+agora.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+"</span><button type=button class=xsave id=xSaveB>&#128190; Importar e salvar no app (para todos)</button>");$("saveB").onclick=function(){window.vendasImport&&window.vendasImport(lastFile)};pickMark("");show();
 }catch(err){$("tools").hidden=true;showMsg(err.message||"Não consegui ler esse arquivo.")}
 };
 r.readAsArrayBuffer(file);
