@@ -1244,7 +1244,7 @@ var pend=[],preId="";
 function tm(h,c){var m=$("vUpMsg");m.className="tmsg"+(c?" "+c:"");m.innerHTML=h;m.hidden=!h}
 function numv(v){if(typeof v==="number")return v;var n=parseFloat(String(v||"").replace(/[^\d,.-]/g,"").replace(/\./g,"").replace(",","."));return isNaN(n)?null:n}
 function tc(s){return String(s||"").toLowerCase().replace(/(^|\s)(\S)/g,function(a,b,c){return b+c.toUpperCase()})}
-function guess(txt){var t=norm(txt).replace(/[_\-.]+/g," ");if(!t)return"";var best="",bl=0;
+function guess(txt){var t=norm(txt).replace(/[_\-.]+/g," ").replace(/\bdon\b/g,"dom");if(!t)return"";var best="",bl=0;
   EMP().forEach(function(e){[norm(e.nome),norm(e.nome).replace(/^(residencial|conquista|villa?ggio|vila)\s+/,"")].forEach(function(k){k=k.trim();if(k.length>3&&t.indexOf(k)>-1&&k.length>bl){best=e.id;bl=k.length}})});return best}
 function parseX(buf,fname){
   var wb=XLSX.read(buf,{type:"array"}),data=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:""});
@@ -1253,15 +1253,17 @@ function parseX(buf,fname){
   var hoje=new Date(),MES=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
   var base={fonte:"app",files:[],em:hoje.toISOString(),data:hoje.toISOString().slice(0,10),mes:"",vigencia:"",entrega:"",obs:"",cols:V.K};
   if(map["valor do imovel"]&&(map["bom pagador total"]||map["bom pagador"])){
-    var out=[],nome="",ver="";
+    var G={},ver="";
     data.forEach(function(d){var name=String(g(d,"unidade")||"");var vt=numv(g(d,"valor do imovel"));if(!name||!vt)return;
-      var parts=name.split(" - ").map(function(p){return p.trim()});if(!nome)nome=parts[0];ver=ver||String(g(d,"versao da tabela")||"");
+      var parts=name.split(" - ").map(function(p){return p.trim()});ver=ver||String(g(d,"versao da tabela")||"");
       var tr=parts.filter(function(p){return/^(BLOCO|TORRE)/i.test(p)})[0]||"",ap=parts.filter(function(p){return/^APTO/i.test(p)})[0]||parts[parts.length-1];
       var q=numv(g(d,"area do quintal"))||0,va=numv(g(d,"area da varanda"))||0,ds=numv(map["bom pagador total"]?g(d,"bom pagador total"):g(d,"bom pagador"))||0,st=String(g(d,"status da unidade")||"");
       var ex=[q?"quintal "+String(q).replace(".",",")+" m²":"",va?"varanda "+String(va).replace(".",",")+" m²":"",/^s/i.test(String(g(d,"pcd adaptavel")))?"PCD adaptável":"",st&&st!=="Disponível"?st:""].filter(Boolean).join(", ");
-      out.push([tc(ap),tc(tr),null,numv(g(d,"area interna")),String(g(d,"tipologia")||""),g(d,"vagas carro")||null,numv(g(d,"valor da avaliacao")),vt,ds,vt-ds,ex,q||null,va||null])});
-    if(!out.length)throw new Error("Nenhuma unidade com valor encontrada.");
-    return Object.assign(base,{titulo:"Relatório de Estoque MRV",obs:ver?"Versão da tabela "+ver:"",labels:{vt:"Valor do imóvel",ds:"Bom pagador",vf:"Valor final"},rows:out,label:nome,guess:guess(nome)||guess(fname)})}
+      (G[parts[0]]=G[parts[0]]||[]).push([tc(ap),tc(tr),null,numv(g(d,"area interna")),String(g(d,"tipologia")||""),g(d,"vagas carro")||null,numv(g(d,"valor da avaliacao")),vt,ds,vt-ds,ex,q||null,va||null])});
+    var ks=Object.keys(G);if(!ks.length)throw new Error("Nenhuma unidade com valor encontrada.");
+    var mk=function(k,one){return Object.assign({},base,{titulo:"Relatório de Estoque MRV",obs:ver?"Versão da tabela "+ver:"",labels:{vt:"Valor do imóvel",ds:"Bom pagador",vf:"Valor final"},rows:G[k],label:k,guess:guess(k)||(one?guess(fname):"")})};
+    if(ks.length===1)return mk(ks[0],true);
+    return{multi:ks.map(function(k){return mk(k,false)})}}
   if(map["valor de tabela"]&&map["valor de venda"]){
     var o2=[],nm="";
     data.forEach(function(d){var u=String(d[Object.keys(d)[0]]||"");var vt=numv(g(d,"valor de tabela")),vf=numv(g(d,"valor de venda"));if(!u||!vt)return;
@@ -1279,7 +1281,7 @@ function upList(){$("vUpFoot").hidden=!pend.some(function(p){return p.doc});
 function addF(files){tm("");if(typeof XLSX==="undefined"){tm("O leitor de Excel não carregou. Verifique a conexão.","err");return}
   Array.prototype.forEach.call(files,function(f){var it={name:f.name};pend.push(it);
     if(/\.pdf$/i.test(f.name)){it.err="PDF: mande este arquivo para o Claude atualizar.";upList();return}
-    var r=new FileReader();r.onload=function(e){try{it.doc=parseX(e.target.result,f.name);it.emp=it.doc.guess||preId||""}catch(er){it.err=er.message}upList()};r.readAsArrayBuffer(f)});upList()}
+    var r=new FileReader();r.onload=function(e){try{var dd=parseX(e.target.result,f.name);if(dd.multi){var at=pend.indexOf(it);pend.splice.apply(pend,[at,1].concat(dd.multi.map(function(d){return{name:f.name+" · "+d.label,doc:d,emp:d.guess||""}})))}else{it.doc=dd;it.emp=dd.guess||preId||""}}catch(er){it.err=er.message}upList()};r.readAsArrayBuffer(f)});upList()}
 $("vUpFile").addEventListener("change",function(e){if(e.target.files.length)addF(e.target.files);e.target.value=""});
 var ud=$("vUpDrop");["dragenter","dragover"].forEach(function(ev){ud.addEventListener(ev,function(e){e.preventDefault();ud.classList.add("over")})});
 ["dragleave","drop"].forEach(function(ev){ud.addEventListener(ev,function(e){e.preventDefault();ud.classList.remove("over")})});
