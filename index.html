@@ -511,6 +511,7 @@ details.quick summary{cursor:pointer;color:var(--muted);font-weight:600;font-siz
 .ghpub summary{cursor:pointer;color:var(--muted)}.ghpub p{margin:8px 0;color:var(--muted);font-size:13px}
 .ghpub .ghrow{display:flex;gap:8px;flex-wrap:wrap}.ghpub input{flex:1 1 220px;min-width:0;height:42px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--surface);color:var(--fg);font:inherit}
 .ghpub .cta{width:auto}
+#extok .xupd .xok{flex-basis:100%;font-weight:600;font-size:13.5px;margin-top:4px}
 #extok .xupd .xsave{flex-basis:100%;margin-top:6px;font:inherit;font-weight:700;font-size:14px;padding:10px 14px;border-radius:10px;border:0;background:var(--blue);color:var(--on-blue,#fff);cursor:pointer}
 </style>
 <style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}</style>
@@ -1304,6 +1305,7 @@ $("vUpSave").addEventListener("click",function(){var ok=pend.filter(function(p){
 function ghSt(m,c){$("vGhSt").textContent=V.hasToken()?"ativada ✓":"desativada";$("vGhSt").style.color=V.hasToken()?"var(--ok)":"var(--muted)";var g=$("vGhMsg");g.innerHTML=m||"";g.hidden=!m;g.className="tmsg"+(c?" "+c:"")}
 $("vGhSave").addEventListener("click",function(){var t=$("vGhTok").value;if(!t.trim()){ghSt("Cole a chave primeiro.","err");return}ghSt("Conferindo a chave…");V.setToken(t).then(function(){$("vGhTok").value="";ghSt("&#9989; Chave salva. As próximas tabelas importadas aqui vão para toda a equipe.","ok")},function(e){ghSt(e&&e.code==="sem_permissao"?"Essa chave não tem permissão de escrita no repositório FOGUTES.":e&&e.code==="sem_conexao"?"Sem conexão com o GitHub agora. Tente de novo.":"Chave inválida. Confira se copiou inteira.","err")})});
 $("vGhDel").addEventListener("click",function(){V.setToken("");ghSt("Chave removida deste aparelho.")});ghSt();
+window.vendasImportAuto=function(f,cb){if(typeof XLSX==="undefined"){cb({ok:false});return}var r=new FileReader();r.onload=function(e){var docs;try{var dd=parseX(e.target.result,f.name);docs=dd.multi||[dd]}catch(er){cb({ok:false,err:er.message});return}if(docs.some(function(d){return!d.guess})){cb({ok:false,naoReconheci:true});return}var ids=[],pubAll=true,errs=[];docs.reduce(function(pr,d){return pr.then(function(){var x=Object.assign({},d,{emp:d.guess,arquivo:f.name});delete x.guess;delete x.label;return V.save(d.guess,x).then(function(r){ids.push(d.guess);if(!(r&&r.pub)){pubAll=false;if(r&&r.err)errs.push(r.err)}})})},Promise.resolve()).then(function(){cb({ok:true,ids:ids,pub:pubAll,err:errs[0],nomes:ids.map(nome)})},function(){cb({ok:false})})};r.readAsArrayBuffer(f)};
 window.vendasImport=function(f){var b=document.querySelector('.apps [data-v="tabelas"]');if(b)b.click();back();openUp("");addF([f])};
 $("vRep").addEventListener("click",function(){var id=cur.emp;back();openUp(id)});
 var rArm=false;$("vReset").addEventListener("click",function(){var b=this;if(!rArm){rArm=true;b.textContent="Confirmar";setTimeout(function(){rArm=false;b.textContent="Voltar à tabela anterior"},4000);return}
@@ -1326,6 +1328,11 @@ function showMsg(t){var m=$("msg");m.textContent=t;m.hidden=!t}
 var updTxt="";function dBR(dt){return dt.toLocaleDateString("pt-BR")}
 function setUpd(h){var u=$("upd");u.innerHTML=h;u.hidden=!h}
 function achaData(wb,data,map){var ks=Object.keys(map).filter(function(k){return /data|atualiza|emissao|referencia/.test(k)});for(var i=0;i<ks.length;i++){var v=data[0][map[ks[i]]];var dt=v instanceof Date?v:(typeof v==="number"&&v>30000&&v<80000)?new Date(Math.round((v-25569)*864e5)):(/^\d{1,2}\/\d{1,2}\/\d{2,4}/.test(String(v))?String(v).slice(0,10):null);if(dt)return typeof dt==="string"?dt:dBR(dt)}var ws=wb.Sheets[wb.SheetNames[0]],rg=XLSX.utils.decode_range(ws["!ref"]||"A1");for(var R=rg.s.r;R<=Math.min(rg.e.r,6);R++)for(var C=rg.s.c;C<=Math.min(rg.e.c,15);C++){var c=ws[XLSX.utils.encode_cell({r:R,c:C})];if(c&&/\d{1,2}\/\d{1,2}\/\d{4}/.test(String(c.w||c.v))){var m=String(c.w||c.v).match(/\d{1,2}\/\d{1,2}\/\d{4}/);if(/data|atualiz|emiss|gerad|refer/i.test(String(c.w||c.v))||R<3)return m[0]}}return ""}
+function autoSave(f){var b=$("saveB");if(b){b.disabled=true;b.innerHTML="&#8987; Salvando nas Tabelas…"}
+ if(!window.vendasImportAuto)return;window.vendasImportAuto(f,function(r){var u=$("upd");
+  if(r.ok){var txt=(r.pub?"&#9989; Salvo nas Tabelas e publicado para toda a equipe: ":"&#9989; Salvo nas Tabelas <b>só neste aparelho</b>: ")+r.nomes.join(", ")+(r.pub?"":(r.err?" (não consegui publicar no GitHub agora)":" · para a equipe ver, ative a chave em Tabelas → Importar e salvar tabela"));
+   if(r.ids.length===1){loadApp(r.ids[0],true)}u=$("upd");var bb=$("saveB");if(bb)bb.remove();u.insertAdjacentHTML("beforeend","<span class=xok>"+txt+"</span>");u.hidden=false}
+  else if(b){b.disabled=false;b.innerHTML=r.naoReconheci?"&#9888;&#65039; Não reconheci o empreendimento · toque para escolher e salvar":"&#128190; Importar e salvar no app (para todos)";b.onclick=function(){window.vendasImport&&window.vendasImport(f)}}})}
 var lastFile=null;function load(file){
 lastFile=file;$("fname").textContent=file.name;showMsg("");
 if(typeof XLSX==="undefined"){showMsg("O leitor de Excel não carregou. Verifique a conexão e tente de novo.");return}
@@ -1344,7 +1351,7 @@ rows=data.filter(function(d){return num(d[cV])>0}).map(function(d){
 var v=num(d[cV]),b=num(d[cB]);
 return{u:String(d[cU]||"Sem nome"),t:String(d[cT]||""),a:num(d[cA]),p:norm(d[cP])==="sim",s:String(d[cS]||""),q:cQ?num(d[cQ]):0,va:cW?num(d[cW]):0,v:v,b:b,l:v-b}});
 if(!rows.length)throw new Error("Nenhuma unidade com valor encontrada.");
-var dRel=achaData(wb,data,map),agora=new Date(),dArq=file.lastModified?dBR(new Date(file.lastModified)):"";updTxt=dRel?"Relatório de "+dRel:(dArq?"Arquivo de "+dArq:"");setUpd("&#128197; <b>"+(dRel?"Relatório de "+dRel:"Arquivo salvo em "+dArq)+"</b><span class=xc>Carregado agora: "+dBR(agora)+" às "+agora.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+"</span><button type=button class=xsave id=xSaveB>&#128190; Importar e salvar no app (para todos)</button>");$("saveB").onclick=function(){window.vendasImport&&window.vendasImport(lastFile)};pickMark("");show();
+var dRel=achaData(wb,data,map),agora=new Date(),dArq=file.lastModified?dBR(new Date(file.lastModified)):"";updTxt=dRel?"Relatório de "+dRel:(dArq?"Arquivo de "+dArq:"");setUpd("&#128197; <b>"+(dRel?"Relatório de "+dRel:"Arquivo salvo em "+dArq)+"</b><span class=xc>Carregado agora: "+dBR(agora)+" às "+agora.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+"</span><button type=button class=xsave id=xSaveB>&#128190; Importar e salvar no app (para todos)</button>");pickMark("");show();autoSave(lastFile);
 }catch(err){$("tools").hidden=true;showMsg(err.message||"Não consegui ler esse arquivo.")}
 };
 r.readAsArrayBuffer(file);
@@ -1368,7 +1375,7 @@ function loadApp(id,keep){var d=V.get(id);if(!d)return;
  if(!keep){var a=$("dir");if(!asc){asc=true;a.textContent="Mais barato primeiro";a.classList.remove("caro");$("list").classList.remove("caro")}$("q").value="";onlyPag=false;$("pag").classList.remove("on");$("pag").setAttribute("aria-pressed","false")}
  show();if(!keep)$("tools").scrollIntoView({behavior:"smooth",block:"start"})}
 $("pick").addEventListener("click",function(e){var c=e.target.closest("[data-id]");if(c)loadApp(c.dataset.id)});
-if(V){V.on(pickRender);pickRender()}
+if(V){V.on(function(){pickRender();if(pickId&&V.get(pickId)){var sc=scrollY;loadApp(pickId,true);scrollTo(0,sc)}});pickRender()}
 function getF(){
 var q=norm($("q").value),t=$("tip").value;
 var f=rows.filter(function(x){return(!t||x.t===t)&&(!onlyPag||x.p)&&(kind!=="quintal"||x.q>0)&&(kind!=="varanda"||x.va>0)&&(!q||norm(x.u).indexOf(q)>-1)});
