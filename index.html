@@ -897,7 +897,7 @@ window.FogV=(function(){
     setToken:function(t){t=String(t||"").trim();if(!t){ls(TK,null);return Promise.resolve(false)}
       var old=tok();ls(TK,t);return api("").then(function(r){return r.ok?r.json():null}).then(function(j){
         if(j&&j.permissions&&j.permissions.push)return true;ls(TK,old||null);throw{code:j?"sem_permissao":"token_invalido"}},function(e){ls(TK,old||null);throw e&&e.code?e:{code:"sem_conexao"}})},
-    save:function(id,doc){var now=new Date();doc.em=doc.em||now.toISOString();doc.data=doc.data||now.toISOString().slice(0,10);
+    save:function(id,doc){var now=new Date();doc.em=doc.em||now.toISOString();doc.data=doc.data||now.toLocaleDateString("sv-SE");
       loc[id]=doc;var okLocal=wl();emit();
       if(!tok())return Promise.resolve({pub:false,local:!!okLocal});
       return edit(function(j){j.tabelas[id]=doc},"Tabela atualizada pelo app: "+id).then(function(){emit();return{pub:true}},function(e){return{pub:false,local:!!okLocal,err:e&&e.code}})},
@@ -1113,7 +1113,7 @@ function tvRender(){
    <div class="f"><button type="button" class="pri" data-go="open">Ver tabela completa</button></div>`;
   box.onclick=e=>{const sb=e.target.closest('[data-sim]');if(sb){const x=rs[+sb.dataset.sim],id=curId;dlg.close();show('simulador',true);window.simFrom&&window.simFrom({emp:id,u:x.u,tr:x.tr,v:x.vt!=null?x.vt:x.vf,b:x.ds||0});return}const b=e.target.closest('[data-go]');if(!b)return;const id=curId;dlg.close();show('tabelas',true);window.vendasOpen&&window.vendasOpen(id)};
 }
-function syncD(){D.forEach(d=>{const t=window.FogV.get(d.id);if(!t||!t.em)return;const rs=window.FogV.rows(t);const vf=rs.map(x=>x.vf).filter(x=>x>0),vt=rs.map(x=>x.vt||x.vf).filter(x=>x>0);if(vf.length)d.valor=Math.min(...vf);if(vt.length){d.aval=Math.min(...vt);d.faixa=d.aval<=264000?'Faixa 1 ou 2':d.aval<=400000?'Faixa 3':d.aval<=600000?'Faixa 4':'SBPE'}})}
+function syncD(){D.forEach(d=>{const t=window.FogV.get(d.id);if(!t||!t.em)return;const rs=window.FogV.rows(t);const vf=rs.map(x=>x.vf).filter(x=>x>0),vt=rs.map(x=>x.vt||x.vf).filter(x=>x>0);if(/^\d{4}-\d{2}$/.test(t.entrega||''))d.entrega=t.entrega;if(vf.length)d.valor=Math.min(...vf);if(vt.length){d.aval=Math.min(...vt);d.faixa=d.aval<=264000?'Faixa 1 ou 2':d.aval<=400000?'Faixa 3':d.aval<=600000?'Faixa 4':'SBPE'}})}
 if(window.FogV){syncD();window.FogV.on(()=>{syncD();render();tvRender()})}
 T.on(()=>{render();tvRender()});
 let popClose=false,skipRoute=false;
@@ -1202,7 +1202,7 @@ $("vGrid").addEventListener("click",function(e){var c=e.target.closest("[data-v]
 /* tabela aberta */
 function openV(id){var d=V.get(id);if(!d)return;cur=d;rows=V.rows(d);var e=emp(id);
   $("vName").textContent=nome(id);$("vReset").hidden=!(V.isOver(id)&&d.fonte==="app"&&window.FogV);$("vSub").textContent=(e&&e.construtora?e.construtora+" · ":"")+(d.titulo||"Tabela de vendas");
-  var meta=[d.data&&["Atualizada em",d.data.split("-").reverse().join("/")],d.mes&&[d.fonte==="app"?"Tabela":"Mês",d.mes],d.vigencia&&["Vigência",d.vigencia],d.entrega&&["Entrega prevista",d.entrega],d.obs&&["Obs.",d.obs]].filter(Boolean);
+  var meta=[d.data&&["Atualizada em",d.data.split("-").reverse().join("/")],d.mes&&[d.fonte==="app"?"Tabela":"Mês",d.mes],d.vigencia&&["Vigência",d.vigencia],d.entrega&&["Entrega prevista",/^\d{4}-\d{2}$/.test(d.entrega)?d.entrega.split("-").reverse().join("/"):d.entrega],d.obs&&["Obs.",d.obs]].filter(Boolean);
   $("vMeta").innerHTML=meta.map(function(m){return'<span><small>'+m[0]+'</small>'+esc(m[1])+'</span>'}).join("")+
     (d.files||[]).map(function(f){return'<a class="vbtn" href="'+f.f+'" target="_blank" rel="noopener">'+esc(f.t)+'</a>'}).join("");
   var trs=Array.from(new Set(rows.map(function(x){return x.tr}).filter(Boolean))).sort(function(a,b){return a.localeCompare(b,"pt",{numeric:true})});
@@ -1245,6 +1245,7 @@ var pend=[],preId="";
 function tm(h,c){var m=$("vUpMsg");m.className="tmsg"+(c?" "+c:"");m.innerHTML=h;m.hidden=!h}
 function numv(v){if(typeof v==="number")return v;var n=parseFloat(String(v||"").replace(/[^\d,.-]/g,"").replace(/\./g,"").replace(",","."));return isNaN(n)?null:n}
 function tc(s){return String(s||"").toLowerCase().replace(/(^|\s)(\S)/g,function(a,b,c){return b+c.toUpperCase()})}
+function entregaDe(v){if(v==null||v==="")return"";var d=null;if(v instanceof Date)d=v;else if(typeof v==="number"&&v>30000&&v<80000)d=new Date(Math.round((v-25569)*864e5));else{var s=String(v).trim(),m;if((m=s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/)))return m[3]+"-"+("0"+m[2]).slice(-2);if((m=s.match(/(\d{4})-(\d{1,2})/)))return m[1]+"-"+("0"+m[2]).slice(-2);if((m=s.match(/^(\d{1,2})\/(\d{4})$/)))return m[2]+"-"+("0"+m[1]).slice(-2);var MS=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];if((m=norm(s).match(/(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\W*(\d{2,4})/))){var y=+m[2];if(y<100)y+=2000;return y+"-"+("0"+(MS.indexOf(m[1])+1)).slice(-2)}return""}return d?d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2):""}
 function guess(txt){var t=norm(txt).replace(/[_\-.]+/g," ").replace(/\bdon\b/g,"dom");if(!t)return"";var best="",bl=0;
   EMP().forEach(function(e){[norm(e.nome),norm(e.nome).replace(/^(residencial|conquista|villa?ggio|vila)\s+/,"")].forEach(function(k){k=k.trim();if(k.length>3&&t.indexOf(k)>-1&&k.length>bl){best=e.id;bl=k.length}})});return best}
 function parseX(buf,fname){
@@ -1252,17 +1253,17 @@ function parseX(buf,fname){
   if(!data.length)throw new Error("A planilha está vazia.");
   var map={};Object.keys(data[0]).forEach(function(k){map[norm(k).trim()]=k});var g=function(d,k){return map[k]!=null?d[map[k]]:""};
   var hoje=new Date(),MES=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
-  var base={fonte:"app",files:[],em:hoje.toISOString(),data:hoje.toISOString().slice(0,10),mes:"",vigencia:"",entrega:"",obs:"",cols:V.K};
+  var base={fonte:"app",files:[],em:hoje.toISOString(),data:hoje.toLocaleDateString("sv-SE"),mes:"",vigencia:"",entrega:"",obs:"",cols:V.K};
   if(map["valor do imovel"]&&(map["bom pagador total"]||map["bom pagador"])){
-    var G={},ver="";
+    var G={},ver="",ENT={},ek=Object.keys(map).filter(function(k){return/entrega|habite|conclus/.test(k)})[0];
     data.forEach(function(d){var name=String(g(d,"unidade")||"");var vt=numv(g(d,"valor do imovel"));if(!name||!vt)return;
-      var parts=name.split(" - ").map(function(p){return p.trim()});ver=ver||String(g(d,"versao da tabela")||"");
+      var parts=name.split(" - ").map(function(p){return p.trim()});ver=ver||String(g(d,"versao da tabela")||"");if(ek&&!ENT[parts[0]]){var en=entregaDe(d[map[ek]]);if(en)ENT[parts[0]]=en}
       var tr=parts.filter(function(p){return/^(BLOCO|TORRE)/i.test(p)})[0]||"",ap=parts.filter(function(p){return/^APTO/i.test(p)})[0]||parts[parts.length-1];
       var q=numv(g(d,"area do quintal"))||0,va=numv(g(d,"area da varanda"))||0,ds=numv(map["bom pagador total"]?g(d,"bom pagador total"):g(d,"bom pagador"))||0,st=String(g(d,"status da unidade")||"");
       var ex=[q?"quintal "+String(q).replace(".",",")+" m²":"",va?"varanda "+String(va).replace(".",",")+" m²":"",/^s/i.test(String(g(d,"pcd adaptavel")))?"PCD adaptável":"",st&&st!=="Disponível"?st:""].filter(Boolean).join(", ");
       (G[parts[0]]=G[parts[0]]||[]).push([tc(ap),tc(tr),null,numv(g(d,"area interna")),String(g(d,"tipologia")||""),g(d,"vagas carro")||null,numv(g(d,"valor da avaliacao")),vt,ds,vt-ds,ex,q||null,va||null])});
     var ks=Object.keys(G);if(!ks.length)throw new Error("Nenhuma unidade com valor encontrada.");
-    var mk=function(k,one){return Object.assign({},base,{titulo:"Relatório de Estoque MRV",obs:ver?"Versão da tabela "+ver:"",labels:{vt:"Valor do imóvel",ds:"Bom pagador",vf:"Valor final"},rows:G[k],label:k,guess:guess(k)||(one?guess(fname):"")})};
+    var mk=function(k,one){return Object.assign({},base,{titulo:"Relatório de Estoque MRV",obs:ver?"Versão da tabela "+ver:"",labels:{vt:"Valor do imóvel",ds:"Bom pagador",vf:"Valor final"},rows:G[k],label:k,entrega:ENT[k]||"",guess:guess(k)||(one?guess(fname):"")})};
     if(ks.length===1)return mk(ks[0],true);
     return{multi:ks.map(function(k){return mk(k,false)})}}
   if(map["valor de tabela"]&&map["valor de venda"]){
